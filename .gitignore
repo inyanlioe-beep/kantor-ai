@@ -1,0 +1,8 @@
+node_modules
+dist
+*.mp4
+.env
+.env.*
+!.env.example
+data/
+.npm-cache/
