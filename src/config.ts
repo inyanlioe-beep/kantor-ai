@@ -41,6 +41,11 @@ export interface Agen {
   z: number;
 }
 
+/** Meja koordinator hanya muncul di kantor yang terhubung ke API. */
+export const MANAGER: Agen = {
+  key: 'manager', nama: 'Manager AI', tugas: 'Koordinasi tim', ruang: 'keuangan', warna: '#167c91', x: -0.92, z: -1.05,
+};
+
 /** Enam agen. Tambah atau kurangi sesukamu (posisi meja jangan bertumpuk). */
 export const AGEN: Agen[] = [
   { key: 'raka', nama: 'Raka', tugas: 'Cari tender', ruang: 'bizdev', warna: '#e4572e', x: -5.2, z: -1.4 },

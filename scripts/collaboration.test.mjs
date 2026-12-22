@@ -40,7 +40,11 @@ async function start(t, options = {}) {
     method: 'POST', headers: { Origin: 'http://localhost:5173', 'Content-Type': 'application/json' },
     body: JSON.stringify({ topic: 'Susun konsep acara dan materi pendukung', business: 'Brief asli pengguna', collaborate: true, ...extra }),
   });
-  return { store, app, get, post };
+  const saveMemory = (text, version, origin = 'http://localhost:5173') => fetch(`${base}/api/memory`, {
+    method: 'PUT', headers: { Origin: origin, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, version }),
+  });
+  return { store, app, get, post, saveMemory };
 }
 async function finished(get, id) {
   for (let i = 0; i < 150; i++) {
@@ -50,6 +54,91 @@ async function finished(get, id) {
   }
   assert.fail('Workflow tidak berakhir.');
 }
+
+test('manager menjalankan pekerjaan independen paralel dan membuka dependensi tanpa menunggu agen lain', async (t) => {
+  const steps = [step('lita'), step('esok'), step('riska', [1]), step('sekar', [0, 2]), step('raka'), step('gilang')];
+  const gate = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  const tasks = new Map();
+  let summary;
+  const { post, get } = await start(t, {
+    collaborationImpl: coordinator({ ...plan, steps }, (data) => { summary = data; }),
+    researchImpl: async (run) => {
+      tasks.set(run.agent, JSON.parse(run.business).hasilSebelumnya.map((item) => item.agent));
+      if (run.agent === 'lita') await gate.promise;
+      if (run.agent === 'riska') started.resolve();
+      return { report: result(run.agent), usage };
+    },
+  });
+  const root = (await (await post('manager', { collaborate: undefined })).json()).run;
+  try {
+    assert.equal(root.collaborate, true);
+    await Promise.race([started.promise, new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('Eksekusi tidak paralel')), 2000).unref();
+    })]);
+    assert.equal((await post('manager')).status, 409);
+    assert.equal((await get('/api/office')).agents.lita.run.status, 'running');
+    assert.deepEqual(tasks.get('riska'), ['manager', 'esok']);
+    assert.equal(tasks.has('sekar'), false);
+  } finally { gate.resolve(); }
+  const done = await finished(get, root.id);
+  assert.equal(done.run.team.status, 'completed');
+  assert.equal(done.children.length, 6);
+  assert.deepEqual(tasks.get('sekar'), ['manager', 'lita', 'riska']);
+  assert.deepEqual(summary.results.map((item) => item.agent), ['manager', ...steps.map((s) => s.agent)]);
+  assert.deepEqual(done.run.team.usageTotal, { inputTokens: 77, outputTokens: 38 });
+});
+
+test('manager wajib mendelegasikan dan tidak dapat dipilih sebagai anak', async (t) => {
+  const { post, get } = await start(t, { collaborationImpl: coordinator({ ...plan, steps: [] }) });
+  assert.equal((await post('manager', { collaborate: false })).status, 400);
+  const root = (await (await post('manager')).json()).run;
+  assert.equal((await finished(get, root.id)).run.status, 'failed');
+  assert.throws(() => validateTeamPlan({ ...plan, steps: [step('manager')] }, 'lita', ['manager']));
+});
+
+test('memori tersimpan dengan versi, menolak konflik, dan hanya dipakai atas pilihan pengguna', async (t) => {
+  const used = [];
+  const { post, get, saveMemory } = await start(t, { researchImpl: async (_, options) => {
+    used.push(options.memory); return { report: result('esok'), usage };
+  } });
+  assert.deepEqual((await get('/api/office')).memory, { version: 0, text: '' });
+  assert.equal((await saveMemory('uji', 0, 'https://asing.example')).status, 403);
+  assert.equal((await saveMemory('x'.repeat(4001), 0)).status, 400);
+  assert.equal((await saveMemory('Sasaran kampus', 0)).status, 200);
+  assert.equal((await saveMemory('Versi lama', 0)).status, 409);
+  assert.equal((await post('esok', { memoryVersion: 0 })).status, 409);
+  const root = (await (await post('esok', { collaborate: false, memory: 'injeksi' })).json()).run;
+  await finished(get, root.id);
+  const next = (await (await post('esok', { collaborate: false, memoryVersion: 1 })).json()).run;
+  await finished(get, next.id);
+  assert.deepEqual(used, [undefined, 'Sasaran kampus']);
+  assert.equal((await saveMemory('', 1)).status, 200);
+  assert.equal((await post('manager', { memoryVersion: 2 })).status, 409);
+});
+
+test('memori saat mulai dipakai oleh seluruh tim sampai sintesis meski ada perubahan', async (t) => {
+  const seen = [];
+  const { post, get, store } = await start(t, {
+    collaborationImpl: (run, options) => collaborate(run, { ...options, model: {
+      usage, json: async (name, _, input) => {
+        seen.push(input.memory);
+        return name === 'rencana_kolaborasi' ? plan : value;
+      },
+    } }),
+    researchImpl: async (run, options) => {
+      seen.push(options.memory);
+      if (run.agent === 'manager') store.saveMemory('Catatan baru', 1);
+      return { report: result(run.agent), usage };
+    },
+  });
+  store.saveMemory('Catatan awal', 0);
+  const root = (await (await post('manager', { memoryVersion: 1 })).json()).run;
+  const done = await finished(get, root.id);
+  assert.deepEqual(seen, Array(5).fill('Catatan awal'));
+  assert.ok([done.run, ...done.children].every((run) => run.memoryVersion === 1 && !run.business.includes('Catatan awal')));
+  assert.equal((await get('/api/office')).memory.text, 'Catatan baru');
+});
 
 test('kerja sama HTTP membuat anak nyata, meneruskan hasil prasyarat dan menggabungkan penggunaan token', async (t) => {
   const tasks = [];
@@ -148,6 +237,27 @@ test('timeout workflow membatalkan anak yang aktif dan membuka kembali agen', as
   assert.equal(retry.status, 202);
 });
 
+test('ketika waktu habis semua cabang paralel dibatalkan dan dependensi tetap terhalang', async (t) => {
+  const steps = [step('lita'), step('esok'), step('riska', [0, 1])];
+  const aborted = [];
+  const { post, get } = await start(t, { teamTimeoutMs: 150, collaborationImpl: coordinator({ ...plan, steps }),
+    researchImpl: async (run, { signal }) => {
+      if (run.agent === 'manager') return { report: result(run.agent), usage };
+      await new Promise((_, reject) => {
+        const cancel = () => { aborted.push(run.agent); reject(new Error('aborted')); };
+        if (signal.aborted) cancel();
+        else signal.addEventListener('abort', cancel, { once: true });
+      });
+    },
+  });
+  const root = (await (await post('manager')).json()).run;
+  const done = await finished(get, root.id);
+  assert.equal(done.run.status, 'failed');
+  assert.deepEqual(aborted.sort(), ['esok', 'lita']);
+  assert.deepEqual(done.run.team.steps.map((step) => step.status), ['failed', 'failed', 'blocked']);
+  assert.equal(done.children.length, 2);
+});
+
 test('koordinator tidak boleh dijalankan oleh anak, rencana rusak menggagalkan root tanpa anak', async (t) => {
   await assert.rejects(() => collaborate({ agent: 'lita', parentId: 'parent' }, { config: {}, model: {} }), /bertingkat/);
   const { post, get } = await start(t, { collaborationImpl: coordinator({ ...plan, steps: [step('esok')] }) });
@@ -197,12 +307,14 @@ test('restart mempertahankan relasi anak dan menandai workflow terputus tanpa me
   let store;
   try {
     store = openStore(filename);
+    store.saveMemory('Panduan merek', 0);
     const root = store.create({ agent: 'esok', topic: 'Konsep fixture', business: '', collaborate: true }).run;
     store.start(root.id);
     const child = store.create({ agent: 'lita', topic: 'Brief fixture', business: '', parentId: root.id, rootId: root.id }).run;
     store.start(child.id);
     store.setTeam(root.id, { status: 'delegating', steps: [{ ...step('lita'), runId: child.id, status: 'running' }] });
     store.close(); store = openStore(filename); store.recover();
+    assert.equal(store.memory().text, 'Panduan merek');
     assert.equal(store.get(root.id).team.status, 'interrupted');
     assert.equal(store.children(root.id)[0].status, 'failed');
     assert.equal(store.get(root.id).team.steps[0].status, 'failed');

@@ -51,7 +51,7 @@ export async function collectEvidence(task, config, profile, model, day) {
   const candidates = new Map();
   const attempted = new Set();
   const searched = new Set();
-  const transport = { signal: config.signal, fetchImpl: config.fetchImpl };
+  const transport = { signal: config.signal, fetchImpl: config.fetchImpl, meter: config.meter };
   const filters = { domains: plan.domains,
     afterDate: plan.dateKind === 'publication' ? plan.afterDate : null,
     beforeDate: plan.dateKind === 'publication' ? plan.beforeDate : null };

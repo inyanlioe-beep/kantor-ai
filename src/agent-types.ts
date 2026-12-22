@@ -2,6 +2,27 @@
 import type { Laporan } from './config';
 
 export type ProviderMode = 'global' | 'custom';
+export interface TaskDraft {
+  projectId?: string;
+  documentIds?: string[];
+  topic: string;
+  business: string;
+  collaborate?: boolean;
+  providerMode?: ProviderMode;
+  memoryVersion?: number;
+  autoRevise?: boolean;
+  image?: boolean;
+}
+export interface Schedule {
+  id: string;
+  enabled: boolean;
+  time: string;
+  days: number[];
+  task: TaskDraft & { agent: string };
+  lastSlot: string | null;
+  lastRunId: string | null;
+  lastError: string | null;
+}
 interface ProviderOption {
   configured: boolean;
   configurationError: string | null;
@@ -11,6 +32,8 @@ interface ProviderOption {
 }
 
 export interface ResearchReport extends Laporan {
+  revisi?: { status: 'sesuai' | 'direvisi' | 'dilewati' | 'gagal'; catatan: string[]; awal?: ResearchReport };
+  ilustrasi?: 'tersedia' | 'gagal';
   jenis?: 'riset' | 'draf' | 'kolaborasi';
   ringkasan: string;
   temuan: { uraian: string; sumber: number[]; jenisBukti?: 'fakta' | 'hipotesis' | 'draf' }[];
@@ -21,6 +44,7 @@ export interface ResearchReport extends Laporan {
 }
 
 export interface AgentRun {
+  options?: { autoRevise?: boolean; image?: boolean; scheduleId?: string; projectId?: string; documentIds?: string[] };
   id: string;
   agent: string;
   topic: string;
@@ -38,6 +62,7 @@ export interface AgentRun {
   rootId?: string;
   providerMode?: ProviderMode | null;
   providerModel?: string | null;
+  memoryVersion?: number | null;
   team?: {
     status: 'planning' | 'working' | 'delegating' | 'summarizing' | 'completed' | 'partial' | 'failed' | 'interrupted';
     ownTask: string;
@@ -49,6 +74,7 @@ export interface AgentRun {
 }
 
 export interface LiveAgent {
+  chatting?: boolean;
   configured?: boolean;
   configurationError?: string | null;
   ai?: { defaultMode: ProviderMode; options: Record<ProviderMode, ProviderOption> };
@@ -58,7 +84,32 @@ export interface LiveAgent {
   reportAt: string | null;
 }
 
+export interface OfficeMemory { version: number; text: string }
+
+export interface Project {
+  id: string;
+  name: string;
+  goal: string;
+  deadline: string;
+  members: string[];
+  threads: string[];
+  archived: boolean;
+  total: number;
+  done: number;
+  documents: { id: string; name: string; chars: number; createdAt: string }[];
+}
+
+export interface Profile {
+  nama: string; judul: string; deskripsi: string; contohTopik: string; instruksi: string; labelKerja: string;
+  mode: 'manager' | 'research' | 'draft'; enabled: boolean; providerMode: '' | ProviderMode; model: string;
+}
+
 export interface OfficeSnapshot {
+  profiles?: Record<string, Profile>;
+  projects: Project[];
+  schedules: Schedule[];
+  imagesConfigured: boolean;
+  memory: OfficeMemory;
   configured: boolean;
   configurationError?: string | null;
   provider?: { apiFormat: 'responses' | 'chat-completions'; searchProvider: 'native' | 'tavily' | 'tinyfish'; jsonMode: 'json_schema' | 'json_object' };

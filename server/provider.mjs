@@ -61,7 +61,8 @@ export function providerConfigError(options, { requireSearch = true } = {}) {
 }
 
 // Jangan meneruskan body error provider atau URL endpoint ke UI/riwayat.
-export async function postJson(url, apiKey, body, { signal, fetchImpl = fetch }, service = 'AI') {
+export async function postJson(url, apiKey, body, { signal, meter, fetchImpl = fetch }, service = 'AI') {
+  const record = meter?.(service);
   let response;
   try {
     response = await fetchImpl(url, {
@@ -87,11 +88,14 @@ export async function postJson(url, apiKey, body, { signal, fetchImpl = fetch },
       : 'Periksa OPENAI_BASE_URL, OPENAI_MODEL, AI_API_FORMAT, dukungan web_search dan AI_JSON_MODE.';
     throw new Error(messages[response.status] ?? `Layanan ${service} gagal (HTTP ${response.status}). ${hint}`);
   }
-  try { return await response.json(); }
+  let data;
+  try { data = await response.json(); }
   catch { throw new Error(`Layanan ${service} tidak mengembalikan JSON yang valid. Periksa endpoint dan format API.`); }
+  record?.(data?.usage);
+  return data;
 }
 
-export async function searchTinyfish(query, { tinyfishApiKey, signal, fetchImpl = fetch }, filters = {}) {
+export async function searchTinyfish(query, { tinyfishApiKey, signal, meter, fetchImpl = fetch }, filters = {}) {
   const url = new URL('https://api.search.tinyfish.ai');
   url.searchParams.set('query', query);
   url.searchParams.set('location', 'ID');
@@ -99,6 +103,7 @@ export async function searchTinyfish(query, { tinyfishApiKey, signal, fetchImpl 
   if (filters.domains?.length) url.searchParams.set('include_domains', filters.domains.join(','));
   if (filters.afterDate) url.searchParams.set('after_date', filters.afterDate);
   if (filters.beforeDate) url.searchParams.set('before_date', filters.beforeDate);
+  meter?.('TinyFish');
   let response;
   try {
     response = await fetchImpl(url.href, {
@@ -122,7 +127,8 @@ export async function searchTinyfish(query, { tinyfishApiKey, signal, fetchImpl 
   catch { throw new Error('TinyFish tidak mengembalikan JSON pencarian yang valid.'); }
 }
 
-export async function readTinyfishPages(urls, { tinyfishApiKey, signal, fetchImpl = fetch }) {
+export async function readTinyfishPages(urls, { tinyfishApiKey, signal, meter, fetchImpl = fetch }) {
+  meter?.('TinyFish');
   let response;
   try {
     response = await fetchImpl('https://api.fetch.tinyfish.ai', {

@@ -90,6 +90,19 @@ async function finish(get, response) {
   assert.fail('Tugas tidak selesai.');
 }
 
+test('manager mengirim memori pilihan ke perencana, spesialis dan penyusun laporan lewat HTTP', async (t) => {
+  const { get, post, received, store } = await start(t, { agentProviders: { manager: custom } });
+  const text = 'Gunakan warna nila untuk materi kampus';
+  const memory = store.saveMemory(text, 0);
+  const data = await finish(get, await post('manager', { memoryVersion: memory.version }));
+  assert.equal(data.run.team.status, 'completed');
+  assert.equal(data.children.length, 2);
+  assert.deepEqual(received.map((r) => r.url.split('/')[1]), ['manager', 'manager', 'global', 'global', 'manager']);
+  assert.ok(received.every((r) => JSON.stringify(r.body).includes(text)));
+  await finish(get, await post('lita'));
+  assert.ok(!JSON.stringify(received.at(-1).body).includes(text));
+});
+
 test('HTTP nyata: custom dan global bersamaan memakai pasangan endpoint/key/model/format yang tepat', async (t) => {
   const { get, post, received } = await start(t, { agentProviders: { lita: custom } });
   const responses = await Promise.all([post('lita'), post('riska')]);

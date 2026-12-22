@@ -43,6 +43,13 @@ t('meja dan Mission Board', () => {
 t('parameter URL', () => {
   assert.deepEqual(O.params(new URLSearchParams('timelapse=1&rekam=1&jam=08.10')), { lapse: true, rec: true, time: '08:10', alwaysWork: true });
 });
+t('meja Manager AI dan jumlah pekerjaan paralel hanya muncul saat tersambung', () => {
+  const manager = { run: { status: 'running', team: { steps: ['running', 'running', 'pending'].map((status) => ({ status })) } } };
+  const desks = O.officeDesks(1, '09:00', false, { manager });
+  assert.equal(desks.length, 7);
+  assert.equal(desks.find((d) => d.agen.key === 'manager').doing.label, 'mengoordinasikan 2 agen');
+  assert.equal(O.officeDesks(1, '09:00').some((d) => d.agen.key === 'manager'), false);
+});
 t('status nyata menggantikan demo dan metrik dibaca dari laporan backend', () => {
   const agents = { gilang: {
     run: { status: 'running' },

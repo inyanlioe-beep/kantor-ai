@@ -1,5 +1,5 @@
 /** Logika kantor (murni, dites di scripts/test.mjs): siapa sedang apa jam berapa, timelapse, dan aktivitas santai. */
-import { AGEN, BABAK, JADWAL, JAM_KANTOR, LAPORAN, type Agen, type RoomKey } from './config';
+import { AGEN, BABAK, JADWAL, JAM_KANTOR, LAPORAN, MANAGER, type Agen, type RoomKey } from './config';
 import type { LiveAgent } from './agent-types';
 import { AGENT_PROFILES, isAgentKey } from './agents';
 
@@ -52,20 +52,23 @@ export const isNight = (time: string) => toMin(time) >= toMin('18:30') || toMin(
 
 const clip = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…`);
 
-export function officeDesks(hari: number, time: string, selaluKerja = false, agents?: Record<string, LiveAgent>): DeskState[] {
-  return AGEN.map((a) => {
+export function officeDesks(hari: number, time: string, selaluKerja = false, agents?: Record<string, LiveAgent>, profiles?: import('./agent-types').OfficeSnapshot['profiles']): DeskState[] {
+  return (agents?.manager ? [...AGEN, MANAGER] : AGEN).map((a) => {
     const live = agents?.[a.key];
     const r = live ? live.report ?? {} : LAPORAN[a.key] ?? {};
     const status = live?.run?.status;
-    const profile = isAgentKey(a.key) ? AGENT_PROFILES[a.key] : null;
+    const edited = profiles?.[a.key];
+    const profile = edited ?? (isAgentKey(a.key) ? AGENT_PROFILES[a.key] : null);
+    const activeSteps = live?.run?.team?.steps.filter((step) => step.status === 'running').length ?? 0;
+    const label = activeSteps ? `mengoordinasikan ${activeSteps} agen` : profile?.labelKerja;
     const doing: Doing = live ? {
       live: true,
-      activity: status === 'running' ? (profile?.mode === 'draft' ? 'laporan' : 'kerja') : 'siaga',
-      label: status === 'running' ? profile?.labelKerja ?? 'mengerjakan tugas…' : status === 'queued' ? 'menunggu giliran tugas' : status === 'failed' ? 'tugas gagal · lihat detail' : 'siap menerima tugas',
+      activity: live.chatting ? 'kerja' : status === 'running' ? (profile?.mode === 'draft' ? 'laporan' : 'kerja') : 'siaga',
+      label: edited?.enabled === false ? 'nonaktif' : live.chatting ? 'berdiskusi…' : status === 'running' ? label ?? 'mengerjakan tugas…' : status === 'queued' ? 'menunggu giliran tugas' : status === 'failed' ? 'tugas gagal · lihat detail' : 'siap menerima tugas',
     } : agentDoing(a.key, hari, time, selaluKerja);
     return {
       desk: { key: a.key, room: a.ruang, color: a.warna, x: a.x, z: a.z },
-      agen: a,
+      agen: edited ? { ...a, nama: edited.nama, tugas: edited.judul } : a,
       doing,
       bubble: r.ringkasan ? clip(r.ringkasan, 110) : null,
       waiting: r.menunggu ?? [],

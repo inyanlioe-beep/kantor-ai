@@ -1,0 +1,78 @@
+.ko-launch { display: flex; gap: 8px; justify-content: end; }
+.ko-launch .ko-research-toggle { margin: 0; }
+.ko-project-launch { border-radius: 16px; border: 1px solid #e8ddff; background: #fffaf5; color: #523585; font-weight: 750; padding: 0 16px; cursor: pointer; box-shadow: 0 4px 16px #1b133025; }
+.ws { width: min(980px, 96vw); height: min(780px, 92dvh); max-width: none; max-height: none; padding: 0; background: #fffcf9; color: #231835; border: 1px solid #ffffff40; border-radius: 24px; overflow: hidden; box-shadow: 0 32px 120px #07021770; font-size: 14px; line-height: 1.5; }
+.ws[open] { display: flex; flex-direction: column; }
+.ws::backdrop { background: #17122c80; backdrop-filter: blur(6px); }
+.ws header, .ws-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ws header { background: #281b42; color: white; padding: 14px 24px; }
+.ws h2 { font-size: 1.22rem; letter-spacing: -.025em; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
+.ws main h2 { font-size: 1.5rem; }
+.ws button, .ws a { font-family: inherit; font-size: .8125rem; color: #563989; background: white; border: 1px solid #ddd2ec; border-radius: 10px; padding: 8px 13px; font-weight: 700; cursor: pointer; text-decoration: none; }
+.ws header button { background: #ffffff15; border-color: #ffffff30; color: white; }
+.ws button:hover:not(:disabled), .ws a:hover { background: #eadeff; color: #3a2161; }
+.ws button:disabled { opacity: .5; cursor: not-allowed; }
+.ws .ws-primary { color: white; background: #6540ab; border-color: #6540ab; }
+.ws button[aria-pressed=true] { background: #e9defb; color: #482784; border-color: #bda6e6; }
+.ws-body { display: grid; grid-template-columns: 240px minmax(0,1fr); min-height: 0; flex: 1; }
+.ws main, .ws aside { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.ws aside { background: #f6f1fa; padding: 20px 14px; display: flex; flex-direction: column; gap: 9px; border-right: 1px solid #e7dfef; }
+.ws aside button { text-align: left; overflow-wrap: anywhere; padding: 12px; }
+.ws aside .ws-primary { text-align: center; }
+.ws main,.ws-note { padding: 24px 30px; overflow-wrap: anywhere; }
+.ws small { color: #695e7c; font-size: .76rem; line-height: 1.55; display: block; margin: 4px 0; font-weight: 500; }
+.ws-tabs { display: flex; gap: 8px; margin: 18px 0; padding-bottom: 14px; border-bottom: 1px solid #e9e0ef; }
+.ws-tabs button { flex: 1; padding: 10px; }
+.ws input:not([type=checkbox]), .ws textarea, .ws select { border: 1px solid #cfc6db; color: #221732; background: white; border-radius: 10px; padding: 10px 12px; font: inherit; display: block; width: 100%; min-width: 0; font-weight: 500; }
+.ws textarea { resize: vertical; }
+.ws :focus-visible, .ko-project-launch:focus-visible { outline: 3px solid #9165db; outline-offset: 2px; }
+.ws-editor, .ws-compose { display: grid; gap: 16px; }
+.ws-editor label, .ws-upload label { font-weight: 700; }
+.ws-editor label > :not([type=checkbox]), .ws-upload input { margin-top: 6px; }
+.ws-people, .ws-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; }
+.ws-line select { flex: 1; }
+.ws-people button { border-radius: 20px; padding: 6px 12px; }
+.ws-card, .ws-stats, .ws-upload { border: 1px solid #e4dbea; background: white; padding: 14px 16px; border-radius: 14px; margin: 14px 0; }
+.ws-card summary, .ws-picker summary { cursor: pointer; color: #513283; }
+.ws-card summary span { display: block; color: #342451; margin-top: 4px; }
+.ws-stats { background: #f7f3fc; }
+.ws-stats progress { width: 100%; display: block; accent-color: #6042ac; margin-top: 6px; }
+.ws-upload { background: #f7f4fe; border-style: dashed; border-color: #b299db; }
+.ws-copy, .ws pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ws pre { overflow-y: auto; max-height: 290px; font: inherit; padding: 12px; background: #f6f3f9; }
+.ws-picker { padding: 10px 12px; border-radius: 10px; border: 1px solid #dbcee8; background: white; }
+.ws-picker label { display: flex; gap: 8px; align-items: center; margin-top: 8px; overflow-wrap: anywhere; }
+.ws input[type=checkbox], .ws-picker input { accent-color: #6540ab; }
+.ws-log { padding: 14px; max-height: 38dvh; overflow: auto; overscroll-behavior: contain; border-radius: 14px; background: #f2edf7; margin: 14px 0; }
+.ws-log article { width: fit-content; max-width: 90%; padding: 9px 14px; margin: 10px 0; border-radius: 14px 14px 14px 4px; background: white; }
+.ws-log article[data-self=true] { margin-left: auto; background: #e1d3f8; border-radius: 14px 14px 4px 14px; }
+.ws-log p { margin: 3px 0 7px; }
+.ws-log button { font-size: .72rem; padding: 5px 9px; }
+.ws [role=alert], .ws-log article[data-error=true] { color: #992148; background: #ffe5ea; border-radius: 10px; padding: 10px; }
+.ws-chat { display: flex; flex-direction: column; }
+.ws-chat > * { flex: none; }
+.ws-chat .ws-tabs { margin: 10px 0; padding-bottom: 10px; }
+.ws-chat .ws-log { flex: 1 1 auto; min-height: 135px; max-height: none; margin: 8px 0; }
+.ws-participants { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+.ws-participants select { width: 145px; padding: 5px 8px; font-size: .75rem; }
+.ws-compose { gap: 8px; grid-template-columns: minmax(0, 1fr) auto; }
+.ws-compose details { grid-column: 1 / -1; max-height: 140px; overflow: auto; }
+.ws-compose button { justify-self: end; }
+@media (max-width: 680px) {
+  .ws { border-radius: 18px; height: 96dvh; }
+  .ws header, .ws main { padding: 14px; }
+  .ws-body { display: flex; flex-direction: column; }
+  .ws aside { padding: 10px; flex: none; flex-direction: row; overflow-x: auto; }
+  .ws aside button { flex: none; max-width: 170px; padding: 8px 11px; }
+  .ws aside button b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ws aside small { font-size: .66rem; margin: 0; }
+  .ws main h2 { font-size: 1.2rem; }
+  .ws-tabs { gap: 4px; }
+  .ws-tabs button { padding: 8px 4px; }
+  .ws-chat .ws-people { margin: 5px 0; }
+  .ws-chat .ws-people button { padding: 5px 8px; font-size: .75rem; }
+  .ws-chat > small { font-size: .69rem; line-height: 1.4; }
+  .ws-log article { max-width: 98%; }
+  .ko-project-launch { padding: 0 10px; }
+  .ko-launch .ko-research-toggle { padding-inline: 10px; }
+}

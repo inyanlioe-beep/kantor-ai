@@ -81,7 +81,9 @@ export function validateReport(value, sources, requireSources = true, mixed = fa
 }
 
 export async function research(task, options) {
-  const profile = getAgentProfile(task.agent ?? 'gilang');
+  // Tambahkan catatan hanya ke konteks model saat eksekusi, tanpa menyalin isinya ke kolom bahan tugas.
+  if (options.memory) task = { ...task, business: JSON.stringify({ konteksTugas: task.business, memoriKantor: options.memory }) };
+  const profile = options.profile ?? getAgentProfile(task.agent ?? 'gilang');
   if (!profile) throw new Error('Agen tidak ditemukan.');
   const requireSources = profile.mode === 'research';
   const config = normalizeProviderConfig(options);

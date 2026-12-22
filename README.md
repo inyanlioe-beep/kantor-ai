@@ -25,12 +25,15 @@ Buka http://localhost:5173.
 | `/?timelapse=1` | Satu hari kerja dalam 30 detik (pagi, sore, malam) |
 | `/?libur=1` | Ikuti akhir pekan sungguhan (default: kantor contoh tetap bekerja) |
 
-## Enam agen yang menjalankan tugas nyata
+## Manager AI dan enam spesialis
+
+Pilih **Beri tugas agen → Manager AI** untuk memberikan satu tujuan kepada tim. Tinjau contoh instruksi, sesuaikan dengan kebutuhan, lalu pilih **Jalankan Manager AI**. Manager menyiapkan brief, mendelegasikan pekerjaan kepada 1–6 spesialis, memeriksa hasil terhadap brief dan menyusun laporan gabungan. Rencana bergantung pada model. Penugasan tim memakai beberapa panggilan AI yang dapat dikenai biaya. Mode demo dan rekaman tetap menampilkan enam agen contoh.
 
 Klik **Beri tugas agen**, pilih agen, isi instruksi dan bahan, lalu klik **Jalankan [nama agen]**. Bisa juga klik nama agen di scene untuk membuka panelnya. Backend menjalankan tugas dengan model AI dan menyimpan laporan di SQLite. Status, ringkasan, misi, dan metrik tiap agen memakai hasil tersimpan. Mode `?demo=1`, `?jam=`, timelapse, dan rekaman tetap memakai seluruh data contoh.
 
 | Agen | Tugas | Cara kerja |
 |---|---|---|
+| Manager AI | Koordinasi tim | Menetapkan kriteria, membagi pekerjaan, menilai dan menggabungkan hasil |
 | Raka | Cari tender | Pencarian web; peluang, syarat, tenggat, dan rujukan resmi |
 | Sekar | Cari calon klien | Pencarian web; organisasi yang relevan dan saran pendekatan |
 | Gilang | Riset pasar | Pencarian web; temuan pasar dan rekomendasi |
@@ -38,9 +41,9 @@ Klik **Beri tugas agen**, pilih agen, isi instruksi dan bahan, lalu klik **Jalan
 | Esok | Konsep acara | Menyusun alternatif konsep, rundown, dan kebutuhan dari brief |
 | Lita | Brief desain | Menyusun copy, arahan visual, tata letak, dan checklist aset |
 
-Raka, Sekar, dan Gilang membutuhkan pencarian web serta kutipan sumber. Riska, Esok, dan Lita memakai bahan pengguna tanpa pencarian web; hasil diberi label draf. Belum ada integrasi kotak masuk email, bank, pengiriman pesan, atau pembuatan file gambar. Tidak ada tindakan eksternal yang diklaim sudah dilakukan oleh agen.
+Raka, Sekar, dan Gilang membutuhkan pencarian web serta kutipan sumber. Riska, Esok, dan Lita memakai bahan pengguna tanpa pencarian web; hasil diberi label draf. Belum ada integrasi kotak masuk email, bank atau pengiriman pesan. Ilustrasi AI dapat dibuat dengan penyedia gambar terpisah. Tidak ada tindakan eksternal yang diklaim sudah dilakukan oleh agen.
 
-Setiap agen memiliki form tugas, status, 20 riwayat terbaru, dan laporan terakhir sendiri. Form yang belum dikirim tetap tersimpan selama berpindah agen pada halaman yang sama. Agen berbeda bisa bekerja bersamaan; tugas kedua untuk agen yang sama ditolak selama tugas sebelumnya masih berjalan. Semua tugas dimulai manual; `JADWAL` tetap mengatur mode demo, bukan scheduler backend. Profil, instruksi peran, dan contoh tugas ada di `src/agent-profiles.json`, digunakan bersama oleh frontend dan backend. Saat menambah agen, tambahkan key yang sesuai di `src/config.ts` dan `src/agent-profiles.json`.
+Setiap agen memiliki form tugas, status, 20 riwayat terbaru, dan laporan terakhir sendiri. Form yang belum dikirim tetap tersimpan selama berpindah agen pada halaman yang sama. Agen berbeda bisa bekerja bersamaan; tugas kedua untuk agen yang sama ditolak selama tugas sebelumnya masih berjalan. Tugas bisa dijalankan langsung atau melalui jadwal berulang di backend. `JADWAL` tetap mengatur mode demo. Profil, instruksi peran, dan contoh tugas ada di `src/agent-profiles.json`, digunakan bersama oleh frontend dan backend. Saat menambah agen, tambahkan key yang sesuai di `src/config.ts` dan `src/agent-profiles.json`.
 
 Setup di PowerShell:
 
@@ -131,11 +134,12 @@ Endpoint lokal:
 
 | Endpoint | Fungsi |
 |---|---|
-| `POST /api/agents/:agent/runs` | `agent`: `raka`, `sekar`, `gilang`, `riska`, `esok`, `lita`; body JSON `{ "topic": "Instruksi minimal 10 karakter", "business": "Konteks opsional" }`; respons `202` dengan ID tugas |
+| `POST /api/agents/:agent/runs` | `agent` dapat berupa `manager`, `raka`, `sekar`, `gilang`, `riska`, `esok`, `lita`; body JSON `{ "topic": "Instruksi minimal 10 karakter", "business": "Konteks opsional" }`; respons `202` dengan ID tugas |
 | `GET /api/runs/:id` | Detail tugas, status, hasil, error, penggunaan token |
 | `GET /api/runs` | 20 tugas terbaru seluruh agen |
 | `GET /api/runs?agent=riska` | 20 tugas terbaru agen tertentu |
-| `GET /api/office` | Konfigurasi tersedia/tidak, status dan laporan terbaru keenam agen |
+| `GET /api/office` | Konfigurasi, status, laporan ketujuh agen dan memori kantor |
+| `PUT /api/memory` | Simpan catatan kantor dengan JSON `{"text":"Panduan merek","version":0}` menggunakan nomor versi yang terakhir dibaca |
 
 Backend menjalankan worker asinkron di proses yang sama, maksimal satu tugas aktif per agen. Timeout dan pembatalan worker terpisah per tugas; kegagalan satu agen tidak membatalkan agen lain. Setiap tugas memiliki batas waktu 3 menit. Riset dengan pencarian native menggunakan dua panggilan model: riset web (maksimal 4 pemanggilan tool), kemudian penyusunan laporan terstruktur. Penyusunan draf memakai satu panggilan model tanpa pencarian, dan tetap bisa berjalan jika key pencarian belum ada. `/api/office` mengembalikan status konfigurasi per agen agar UI dapat menampilkan tugas yang tersedia.
 
@@ -173,7 +177,7 @@ AGENT_GILANG_AI_API_FORMAT=chat-completions
 AGENT_GILANG_AI_JSON_MODE=json_schema
 ```
 
-Ganti `GILANG` dengan `RAKA`, `SEKAR`, `RISKA`, `ESOK`, atau `LITA` untuk agen lain. Slot semua agen tersedia di `.env.example`. Mulai ulang backend setelah mengubah `.env`.
+Ganti `GILANG` dengan `MANAGER`, `RAKA`, `SEKAR`, `RISKA`, `ESOK`, atau `LITA` untuk agen lain. Slot semua agen tersedia di `.env.example`. Mulai ulang backend setelah mengubah `.env`.
 
 - `AGENT_<NAMA>_AI_MODE=global` adalah default jika tidak diisi; `custom` membuat konfigurasi khusus menjadi pilihan awal dan dipakai saat agen menerima subtugas.
 - Dalam mode khusus, **endpoint dan API key keduanya wajib**. Konfigurasi tidak lengkap ditolak; tidak ada peminjaman key global atau perpindahan ke provider lain secara otomatis.
@@ -183,19 +187,69 @@ Ganti `GILANG` dengan `RAKA`, `SEKAR`, `RISKA`, `ESOK`, atau `LITA` untuk agen l
 
 API tugas menerima `"providerMode": "global"` atau `"providerMode": "custom"`. Jika field tidak dikirim, backend memakai default agen. Field endpoint/key dari browser diabaikan. Metadata pilihan yang aman tersedia pada `agents.<key>.ai` di `GET /api/office`; endpoint dan key tidak disertakan. Riwayat lama tetap tersimpan, dengan metadata mode/model kosong jika belum pernah dicatat.
 
+### Ruang proyek
+
+Klik **Proyek → Proyek baru** di kantor utama. Isi nama, tujuan, tenggat dan pilih anggota. Tenggat menjadi informasi untuk tim. Gunakan **Jadwal agen** jika ada pekerjaan yang perlu dimulai otomatis.
+
+- **Tugas** menampilkan progres tugas utama, hingga 100 aktivitas terbaru termasuk subtugas, ringkasan dan unduhan laporan. Pilih pelaksana lalu **Tugas baru**, atau gunakan **Lanjutkan** pada pekerjaan sebelumnya. Formulir tugas juga menyediakan pilihan proyek. Manager memerlukan minimal satu spesialis dalam proyek. Delegasi hanya dapat diberikan kepada anggota proyek.
+- **Dokumen** menyimpan file asli dan teks hasil ekstraksi di SQLite lokal. Unggah PDF berisi teks, DOCX, XLSX, TXT, Markdown atau CSV UTF-8. Batas tiap file 5 MB, 200.000 karakter teks dan 150 halaman untuk PDF. Gunakan pencarian berdasarkan nama atau isi, lihat teks yang terbaca, atau unduh file asli. PDF hasil pindai perlu OCR lebih dulu. Pembaca dokumen mengambil teks dan nilai sel tersimpan tanpa menjalankan rumus, makro atau mengambil tautan. Tata letak, grafik, gambar dan sejumlah format sel tidak dipertahankan dalam teks.
+- **Chat** mendukung satu agen atau beberapa anggota sekaligus. Setiap kombinasi peserta memiliki riwayat sendiri di proyek tersebut. Gunakan **Riwayat diskusi** untuk melanjutkannya. Panel menampilkan 100 pesan terakhir. Setiap peserta memakai konfigurasi AI bawaannya dan menerima hingga 12 pesan terbaru, maksimal 1200 karakter per pesan. Balasan masuk bergiliran sehingga tiap peserta bisa menanggapi jawaban sebelumnya. Pengiriman dapat memakai satu panggilan model per peserta. Chat tidak menjalankan riset web atau tindakan eksternal. Pilih **Jadikan tugas** pada jawaban untuk memuat pertanyaan dan jawaban ke formulir, lalu tinjau sebelum menjalankan.
+
+Proyek menyertakan tujuan, tenggat dan tiga ringkasan tugas utama terbaru dalam konteks AI. Pilih maksimal enam file melalui **Dokumen untuk AI** bila diperlukan. Backend memilih hingga enam cuplikan teks secara lokal berdasarkan kecocokan kata, masing-masing hingga 1050 karakter. Tinjau kembali rujukan dari model dengan file asli. Untuk tugas tim, konteks yang sama digunakan pemimpin dan pelaksana. Cuplikan maupun ringkasan dapat diproses oleh penyedia AI dan memengaruhi kueri pencarian. Hindari data rahasia. Penghapusan dokumen tidak menghapus informasi yang sudah tercantum dalam laporan atau chat.
+
+**Pengaturan** dapat mengubah anggota atau mengarsipkan proyek. Arsip tetap bisa dibaca. Tugas terjadwal memakai konteks terbaru proyek dan ID file yang dipilih saat menyimpan jadwal. Jika proyek diarsipkan, pelaksana dikeluarkan, atau file dihapus, pelaksanaan terkait terhalang. Jadwal yang masih aktif bisa berjalan lagi setelah syaratnya terpenuhi. Tugas aktif tetap menyelesaikan pekerjaan dengan konteks saat mulai. Aplikasi ini untuk satu pengguna lokal. Pemilihan anggota mengatur konteks dan delegasi AI, tanpa pembatasan akses antar pengguna.
+
+### Unduh laporan dan gambar
+
+Buka laporan terbaru atau pilih tugas selesai di riwayat. Unduh **Word** (.docx), **Excel** (.xlsx), **PDF** atau **PNG ringkasan**. Backend membuat file dari laporan tersimpan saat tombol diklik tanpa panggilan AI tambahan. Word dan PDF berisi hasil, rekomendasi, keputusan, urgensi, kekurangan bukti dan sumber bila tersedia. Excel memisahkan ringkasan, hasil, sumber dan metrik ke lembar kerja. PNG berukuran 1080 × 1350 dan memuat ringkasan serta maksimal tiga poin. Teks yang panjang dipotong untuk tampilan gambar. Gunakan dokumen lengkap untuk membaca semua rincian.
+
+Untuk membuat ilustrasi dari instruksi dan hasil tugas, isi konfigurasi terpisah ini di `.env`, lalu mulai ulang backend.
+
+```dotenv
+IMAGE_BASE_URL=https://provider.example/v1
+IMAGE_API_KEY=isi_key_gambar
+IMAGE_MODEL=isi_model_gambar
+```
+
+Ganti domain contoh dengan endpoint penyedia. Backend mengirim POST ke `/images/generations` di bawah base URL dengan autentikasi Bearer, `model`, `prompt`, `n: 1` dan `size: "1024x1024"`. Penyedia perlu mengembalikan PNG base64 di `data[0].b64_json`. URL gambar tidak diambil. Konfigurasi ini terpisah dari kunci model teks. Centang **Buat ilustrasi AI** sebelum menjalankan atau menjadwalkan tugas. Instruksi dan cuplikan laporan akan dikirim ke penyedia gambar sehingga dapat dikenai biaya. Hasil disimpan dalam SQLite dan bisa diunduh melalui **PNG ilustrasi**.
+
+### Revisi otomatis
+
+Centang **Revisi otomatis** untuk meminta satu pemeriksaan dan perbaikan laporan akhir oleh model agen atau pemimpin. Langkah ini dapat menambah satu panggilan AI. Panel menampilkan catatan perbaikan dan versi awal bila ada revisi. Laporan yang tidak memiliki bahan cukup dilewati. Revisi yang gagal atau tidak lolos validasi mempertahankan laporan awal. Periksa kembali kebenaran temuan dan sumber sebelum memakai hasil.
+
+### Jadwal agen
+
+1. Pilih agen, isi instruksi dan bahan lalu tentukan pengaturan tugas. Untuk tugas tim, pilih Manager AI atau izinkan kolaborasi pada spesialis.
+2. Buka **Jadwal agen**, pilih jam WIB dan satu atau beberapa hari. Klik **Aktifkan jadwal berulang**. Tombol **Jalankan** menjalankan tugas satu kali saat itu juga.
+3. Jadwal aktif tersimpan di SQLite dan berulang setiap minggu. Gunakan **Jeda**, **Aktifkan**, **Ubah** atau **Hapus** pada agen terkait. **Ubah** memuat pengaturan ke formulir atas. Simpan perubahan di bagian jadwal. Menghapus jadwal mempertahankan riwayat tugas.
+
+Backend memeriksa jadwal setiap 15 detik, termasuk saat browser ditutup. Komputer dan backend harus aktif. Pelaksanaan dimulai paling cepat pada menit berikutnya setelah jadwal dibuat, diubah atau diaktifkan kembali. Jam yang terlewat saat backend mati tidak dikejar. Agen sibuk, perubahan versi memori atau kegagalan konfigurasi dicatat pada jadwal tanpa percobaan ulang di menit itu. Setelah mengubah memori, perbarui jadwal dan pilih ulang memori yang disetujui. Setiap pelaksanaan dapat memakai kuota AI, pencarian dan gambar sesuai pengaturan. Tidak ada jadwal yang dibuat secara bawaan.
+
+API tugas mendukung opsi boolean `autoRevise` dan `image`. Untuk jadwal, kirim body tugas ke `POST /api/schedules` dengan tambahan `agent`, `time` seperti `"08:00"` dan `days` berupa array hari ISO 1–7. Daftar tersedia di `GET /api/office` pada `schedules`. Gunakan `PUT /api/schedules/:id` untuk memperbarui, `PATCH` dengan `{"enabled":false}` untuk menjeda, atau `DELETE` untuk menghapus. Unduhan memakai `GET /api/runs/:id/files/:format` dengan format `docx`, `xlsx`, `pdf`, `png` atau `illustration`.
+
+### Memori kantor
+
+Buka **Memori kantor** di panel agen untuk menyimpan satu catatan bersama di SQLite, maksimal 4000 karakter. Isi dengan profil usaha, gaya bahasa atau batasan proyek. Untuk menghapusnya, kosongkan catatan dan simpan. Jika versi berubah saat mengedit, salin perubahan sebelum memuat versi terbaru.
+
+Centang **Sertakan memori kantor untuk tugas ini** saat diperlukan. Setiap agen yang terlibat memakai versi yang dipilih saat tugas dimulai, meskipun catatan diperbarui selama pekerjaan. Tugas berikutnya memerlukan pilihan baru. Agen tidak mengubah catatan secara otomatis. Hindari data rahasia karena konteks dapat diproses penyedia AI dan digunakan dalam kueri pencarian. Menghapus catatan tidak menghapus laporan atau riwayat yang sudah dihasilkan.
+
+API menerima `memoryVersion` pada permintaan tugas. Ambil nilai dari `memory.version` di `GET /api/office`. Abaikan kolom itu untuk bekerja tanpa memori. Versi yang sudah berubah ditolak dengan HTTP 409.
+
 ### Kerja sama antaragen
 
-Di panel tugas, pilih agen pemimpin, isi instruksi, lalu centang **Izinkan kerja sama antaragen** sebelum menjalankan. Contoh untuk Esok:
+Untuk memilih spesialis sebagai pemimpin, pilih namanya di panel tugas, isi instruksi, lalu centang **Izinkan kerja sama antaragen** sebelum menjalankan. Contoh untuk Esok:
 
 > Susun konsep workshop AI untuk mahasiswa. Kerjakan konsep dan rundown, minta Lita menyusun brief poster berdasarkan konsep tersebut, lalu minta Riska membuat draf undangan berdasarkan konsep dan brief poster. Gunakan placeholder untuk tanggal, lokasi, dan kontak yang belum tersedia. Gabungkan hasil tim.
 
 Agen pemimpin membuat rencana sesuai peran agen yang tersedia, mengerjakan bagiannya, menjalankan subtugas, lalu menyusun laporan gabungan. Setiap subtugas menerima tujuan dan bahan asli pengguna, hasil pemimpin, serta hasil subtugas yang menjadi prasyaratnya. Panel menampilkan agen tujuan, alasan penugasan, dependensi, status, dan tombol untuk membuka hasil masing-masing. Subtugas juga muncul pada riwayat agen pelaksana, dengan tautan kembali ke tugas pemimpin. Laporan gabungan mempertahankan sumber dan keterbatasan bukti dari hasil tim.
 
-Batas versi ini: maksimal **3 subtugas**, masing-masing ke agen berbeda; hanya **1 tingkat delegasi**; urutan eksekusi mengikuti prasyarat dalam rencana. Jika bantuan tidak diperlukan, pemimpin boleh menyelesaikan sendiri. Agen yang sudah sibuk tidak diambil alih: subtugas ditandai terhalang, begitu juga subtugas yang membutuhkan hasilnya. Subtugas independen tetap dapat dijalankan. Kegagalan sebagian ditampilkan sebagai **Selesai sebagian**, bukan seluruh tim berhasil. Batas waktu workflow adalah 10 menit, dengan batas 3 menit untuk setiap pekerjaan agen. Mematikan backend membatalkan pekerjaan aktif; restart mempertahankan relasi dan hasil yang telah tersimpan tanpa menjalankan ulang otomatis.
+Manager AI selalu membagi pekerjaan kepada 1–6 spesialis. Pemimpin lain dapat memilih bekerja sendiri atau melibatkan hingga 3 spesialis jika kerja sama diaktifkan. Delegasi hanya satu tingkat. Setiap spesialis menerima paling banyak satu subtugas. Setelah bagian pemimpin selesai, subtugas independen berjalan paralel. Subtugas yang membutuhkan hasil lain segera mulai setelah semua prasyaratnya selesai.
 
-Kerja sama default **nonaktif** dan menambah panggilan AI untuk perencanaan, pekerjaan agen pembantu, serta penggabungan. Riset pembantu memakai provider pencarian yang dikonfigurasi di `.env`; tugas draf tidak memerlukan pencarian. Pemakaian token root mencakup pekerjaan pemimpin dan koordinasi; `team.usageTotal` menambahkan pemakaian subtugas yang berhasil agar tidak dihitung ganda. Pemakaian tugas gagal bisa belum tersedia. Fitur ini menghasilkan laporan dan draf; pengiriman pesan atau tindakan eksternal tetap memerlukan kemampuan aplikasi yang sesuai.
+Agen yang sedang sibuk atau belum dikonfigurasi membuat subtugas terkait beserta pekerjaan yang bergantung padanya terhalang. Subtugas independen tetap berjalan. Panel menandai hasil yang tidak lengkap sebagai **Selesai sebagian**. Batas waktu keseluruhan 10 menit dan batas tiap pekerjaan agen 3 menit. Mematikan backend membatalkan pekerjaan aktif. Riwayat dan relasi yang tersimpan tetap ada setelah restart.
 
-API: tambahkan `"collaborate": true` ke body `POST /api/agents/:agent/runs`. `GET /api/runs/:id` mengembalikan `run` dan `children`; run memuat `parentId`, `rootId`, `collaborate`, serta rencana/status `team`. Kolom SQLite dimigrasikan otomatis tanpa menghapus riwayat lama.
+Pada enam spesialis, kerja sama awalnya **nonaktif**. Mengaktifkannya menambah panggilan AI untuk perencanaan, pekerjaan agen pembantu, serta penggabungan. Riset pembantu memakai provider pencarian yang dikonfigurasi di `.env`; tugas draf tidak memerlukan pencarian. Pemakaian token root mencakup pekerjaan pemimpin dan koordinasi; `team.usageTotal` menambahkan pemakaian subtugas yang berhasil agar tidak dihitung ganda. Pemakaian tugas gagal bisa belum tersedia. Fitur ini menghasilkan laporan dan draf; pengiriman pesan atau tindakan eksternal tetap memerlukan kemampuan aplikasi yang sesuai.
+
+Untuk `POST /api/agents/manager/runs`, kerja sama selalu aktif dan `collaborate: false` ditolak. Untuk spesialis, tambahkan `"collaborate": true` ke body `POST /api/agents/:agent/runs`. `GET /api/runs/:id` mengembalikan `run` dan `children`; run memuat `parentId`, `rootId`, `collaborate`, serta rencana/status `team`. Kolom SQLite dimigrasikan otomatis tanpa menghapus riwayat lama.
 
 ### Kontrol kamera
 
@@ -208,7 +262,7 @@ Tombol **Zoom otomatis: On/Off** berada di bawah layar. Default kantor biasa ada
 
 Memulai drag mengalihkan zoom otomatis ke Off sehingga posisi manual tetap bertahan. Kontrol hanya bekerja pada scene; klik nama agen dan interaksi panel tetap berfungsi. Mengaktifkan kembali zoom otomatis mengembalikan pusat dan sudut kamera ke alur otomatis. Kontrol drag dan scroll dinonaktifkan dalam mode rekam per frame.
 
-Versi ini untuk **pemakaian lokal satu pengguna**: API terikat ke loopback dan membatasi Host/Origin. Belum ada login, scheduler otomatis, pengiriman email, atau deployment backend publik. Jangan mengekspos port ini ke internet; penggunaan bersama memerlukan autentikasi dan kontrol akses. Backend ditulis sebagai modul Node `.mjs` agar bisa langsung dijalankan tanpa build tambahan.
+Versi ini untuk **pemakaian lokal satu pengguna**: API terikat ke loopback dan membatasi Host/Origin. Belum ada login, pengiriman email, atau deployment backend publik. Jangan mengekspos port ini ke internet; penggunaan bersama memerlukan autentikasi dan kontrol akses. Backend ditulis sebagai modul Node `.mjs` agar bisa langsung dijalankan tanpa build tambahan.
 
 `npm test` mencakup logika kantor serta integrasi HTTP, database, kegagalan, timeout, dan validasi sumber. Respons AI pada tes adalah fixture eksplisit; tes tidak memanggil API berbayar.
 

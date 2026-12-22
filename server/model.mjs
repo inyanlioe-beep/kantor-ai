@@ -8,7 +8,7 @@ export const outputText = (response) => (Array.isArray(response?.output) ? respo
 export function createModel(config) {
   const usage = { inputTokens: 0, outputTokens: 0 };
   const endpoint = providerEndpoint(config.baseUrl, config.apiFormat);
-  const transport = { signal: config.signal, fetchImpl: config.fetchImpl };
+  const transport = { signal: config.signal, fetchImpl: config.fetchImpl, meter: config.meter };
   async function responses(body) {
     const data = await postJson(endpoint, config.apiKey, { model: config.model, store: false, ...body }, transport);
     if (data?.status !== 'completed') throw new Error('Respons AI belum lengkap atau formatnya tidak sesuai. Periksa AI_API_FORMAT atau persempit tugas.');

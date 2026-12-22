@@ -20,7 +20,7 @@ export default function App() {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const demo = p.lapse || p.rec || Boolean(p.time) || new URLSearchParams(location.search).get('demo') === '1';
   const api = useOfficeApi(!demo);
-  const [taskAgent, setTaskAgent] = useState<AgentKey>('gilang');
+  const [taskAgent, setTaskAgent] = useState<AgentKey>('manager');
   const [taskPanelOpen, setTaskPanelOpen] = useState(false);
   const [autoZoom, setAutoZoom] = useState(() => {
     if (p.lapse || p.rec) return true;
@@ -95,7 +95,7 @@ export default function App() {
   const lapse = p.lapse ? lapseAt(t) : null;
   const time = lapse?.time ?? p.time ?? hm(now);
   const liveAgents = demo ? undefined : api.snapshot?.agents ?? Object.fromEntries(TASK_AGENTS.map((a) => [a.key, { run: null, report: null, reportRunId: null, reportAt: null }]));
-  const desks = officeDesks(isoDay(now), time, p.alwaysWork, liveAgents);
+  const desks = officeDesks(isoDay(now), time, p.alwaysWork, liveAgents, api.snapshot?.profiles);
   const open = desks.find((d) => d.desk.key === openKey);
   const board = missionBoard(desks);
   const night = isNight(time);
@@ -106,7 +106,7 @@ export default function App() {
   const latar = g.latar && (night ? g.latar.malam : g.latar.siang);
 
   return (
-    <div className="ko" data-night={night || !!g.malam || undefined} data-gaya={gaya} style={latar ? { background: latar } : undefined}>
+    <div className="ko" data-live={!demo || undefined} data-night={night || !!g.malam || undefined} data-gaya={gaya} style={latar ? { background: latar } : undefined}>
       <div className="ko-stage">
         <Suspense fallback={<div className="ko-loading">Menyiapkan kantor…</div>}>
           <OfficeScene
@@ -256,7 +256,7 @@ function Tag({ d, spot, idle, refFn, onOpen }: { d: DeskState; spot: boolean; id
         {d.bubble && spot && a !== 'pulang' && <p className="ko-bubble">{d.bubble}</p>}
         {think && !(d.bubble && spot) && <span className="ko-think">{think}</span>}
         <div className="ko-tag-row">
-          <button type="button" className="ko-name" onClick={onOpen}>
+          <button type="button" className="ko-name" onClick={onOpen} aria-label={`${d.agen.nama} · ${label}`}>
             <span className="ko-dot" />
             {d.agen.nama}
             <span className="ko-name-act">{label}</span>

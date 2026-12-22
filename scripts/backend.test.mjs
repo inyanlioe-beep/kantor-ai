@@ -423,6 +423,8 @@ const postAgent = (base, key, body = task) => fetch(`${base}/api/agents/${key}/r
 });
 
 test('enam agen bisa bekerja bersamaan; tugas ganda ditolak per agen dan laporan/riwayat tidak tercampur', async (t) => {
+  const specialists = AGENT_KEYS.filter((key) => key !== 'manager');
+  assert.equal(specialists.length, 6);
   const releases = new Map();
   const { base, get } = await start(t, { researchImpl: async (run) => {
     await new Promise((resolve) => releases.set(run.agent, resolve));
@@ -430,7 +432,7 @@ test('enam agen bisa bekerja bersamaan; tugas ganda ditolak per agen dan laporan
   } });
   t.after(() => { for (const release of releases.values()) release(); });
   const ids = {};
-  for (const key of AGENT_KEYS) {
+  for (const key of specialists) {
     const response = await postAgent(base, key);
     assert.equal(response.status, 202);
     const { run } = await response.json(); ids[key] = run.id;
@@ -438,10 +440,11 @@ test('enam agen bisa bekerja bersamaan; tugas ganda ditolak per agen dan laporan
     assert.equal((await postAgent(base, key)).status, 409);
   }
   const active = await get('/api/office');
-  assert.equal(Object.keys(active.agents).length, 6);
-  assert.ok(AGENT_KEYS.every((key) => active.agents[key].run.status === 'running'));
+  assert.equal(Object.keys(active.agents).length, 7);
+  assert.equal(active.agents.manager.run, null);
+  assert.ok(specialists.every((key) => active.agents[key].run.status === 'running'));
   for (const release of releases.values()) release();
-  for (const key of AGENT_KEYS) {
+  for (const key of specialists) {
     await finished(get, ids[key]);
     const history = await get(`/api/runs?agent=${key}`);
     assert.equal(history.runs.length, 1);
@@ -449,7 +452,7 @@ test('enam agen bisa bekerja bersamaan; tugas ganda ditolak per agen dan laporan
     assert.equal(history.runs[0].report.ringkasan, `Laporan ${key}`);
   }
   const done = await get('/api/office');
-  assert.ok(AGENT_KEYS.every((key) => done.agents[key].reportRunId === ids[key] && done.agents[key].report.ringkasan === `Laporan ${key}`));
+  assert.ok(specialists.every((key) => done.agents[key].reportRunId === ids[key] && done.agents[key].report.ringkasan === `Laporan ${key}`));
 });
 
 test('peran agen mengatur prompt, riset bersumber, dan draf tanpa pencarian atau kutipan rekaan', async (t) => {

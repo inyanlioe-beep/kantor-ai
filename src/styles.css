@@ -697,6 +697,30 @@ body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; overflow: hidden
 .ko-research select { width: 100%; margin: 0 0 16px; padding: 10px; border: 1px solid #cec4d9; border-radius: 10px; background: white; color: #1b1330; font: inherit; }
 .ko-research select:focus-visible { outline: 3px solid #8e6bd8; outline-offset: 3px; }
 .ko-research #agent-provider { margin-bottom: 0; }
+.ko-memory { margin-bottom: 14px; border: 1px solid #ded4ef; border-radius: 12px; background: #f6f1fc; padding: 10px 12px; }
+.ko-memory summary { cursor: pointer; font-weight: 700; color: #523585; }
+.ko-memory summary small { float: right; font-weight: 500; }
+.ko-memory label { display: block; margin: 12px 0 4px; }
+.ko-memory small { color: #61547a; }
+.ko-memory div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ko-memory button { padding: 8px 10px; background: #6847ae; border: 0; border-radius: 8px; color: white; font-weight: 600; cursor: pointer; }
+.ko-memory button + button { color: #523585; background: transparent; }
+.ko-schedule, .ko-review { margin: 12px 0; padding: 12px; border-radius: 12px; border: 1px solid #d9cee9; background: #f8f5fd; overflow-wrap: anywhere; }
+.ko-schedule summary, .ko-review summary { color: #523585; font-weight: 700; cursor: pointer; }
+.ko-schedule article { margin-top: 10px; padding: 10px; background: white; border: 1px solid #e3dced; border-radius: 10px; }
+.ko-schedule p, .ko-review p { margin: 6px 0; }
+.ko-schedule label, .ko-schedule small { display: block; }
+.ko-schedule label { margin-top: 14px; }
+.ko-schedule small { color: #655a78; }
+.ko-schedule input[type=time] { display: block; width: 100%; color: #271b3f; font: inherit; padding: 7px 10px; margin: 6px 0; background: white; border-radius: 8px; border: 1px solid #cec4d9; }
+.ko-schedule .ko-research-submit { width: 100%; margin-top: 10px; }
+.ko-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin: 10px 0; }
+.ko-actions, .ko-files { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 4px; }
+.ko-days button, .ko-actions button, .ko-research .ko-files a { color: #523585; background: #fff; font-weight: 700; padding: 7px 9px; border: 1px solid #d9cee9; border-radius: 8px; cursor: pointer; text-decoration: none; }
+.ko-days button { padding: 9px 0; font-size: .69rem; }
+.ko-days button[aria-pressed=true], .ko-files a:hover { background: #6543a5; border-color: #6543a5; color: #fff; }
+.ko-actions button:last-child { color: #a0193a; }
+.ko-review { background: #edf8ed; border-color: #c4ddc4; }
 .ko-provider-hint { margin-bottom: 8px; overflow-wrap: anywhere; }
 .ko-research-heading p { margin: 3px 0 17px; color: #6a6380; }
 .ko-research form { display: grid; gap: 7px; }
@@ -746,6 +770,17 @@ body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; overflow: hidden
 .ko-history li > span, .ko-history li > small { display: block; color: #6a6380; font-size: .7rem; }
 .ko-history li button { display: block; padding: 4px 0; background: none; border: 0; color: #6847ae; text-align: left; font-size: inherit; text-decoration: underline; cursor: pointer; }
 .ko-history li p { margin: 4px 0; }
+@media (max-width: 850px) {
+  .ko[data-live] .ko-mini {
+    bottom: calc(max(36px, env(safe-area-inset-bottom)) + var(--ko-controls-height, 33px) + 10px);
+    max-height: 19dvh;
+    overflow: auto;
+    overflow-wrap: anywhere;
+  }
+  .ko[data-live] .ko-name { min-height: 30px; font-size: .75rem; padding: 4px 8px; gap: 5px; }
+  .ko[data-live] .ko-name-act { display: none; }
+  .ko[data-live] .ko-bubble, .ko[data-live] .ko-think { display: none; }
+}
 @media (max-width: 600px) {
   .ko-research { top: 126px; right: 16px; }
   .ko-research-body { max-height: calc(100dvh - 237px - var(--ko-controls-height, 33px)); padding: 16px; }
